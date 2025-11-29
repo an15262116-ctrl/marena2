@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منشئ الفواتير</title>
+    
+    <style>
+        /* -------------------------------------- */
+        /* التنسيق الأساسي (Common CSS) */
+        /* -------------------------------------- */
+
+        body {
+            font-family: 'Tahoma', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+            direction: rtl;
+            text-align: right;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 30px;
+            background-color: #fff;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        
+        h2 {
+            font-size: 1.5em;
+            color: #555;
+            margin-top: 25px;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 5px;
+        }
+
+        /* -------------------------------------- */
+        /* حقول الإدخال والأزرار */
+        /* -------------------------------------- */
+
+        label {
+            display: inline-block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        input[type="text"], input[type="number"] {
+            padding: 8px;
+            margin-left: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        .invoice-header input[type="text"] {
+            width: 200px; /* للتحكم في عرض حقل العميل */
+        }
+
+        .item-entry input {
+            width: 140px;
+        }
+        
+        .item-entry button {
+            margin-top: 0; /* لمحاذاة زر الإضافة مع حقول الأصناف */
+        }
+
+        button {
+            padding: 10px 15px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 10px;
+            margin-left: 10px;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+        
+        #save-print-btn {
+            background-color: #28a745;
+        }
+        
+        #save-print-btn:hover {
+            background-color: #1e7e34;
+        }
+
+        .actions {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        /* -------------------------------------- */
+        /* تنسيق الجدول */
+        /* -------------------------------------- */
+
+        #invoice-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        #invoice-table th, #invoice-table td {
+            border: 1px solid #ddd;
+            padding: 12px 10px;
+            text-align: right;
+        }
+
+        #invoice-table th {
+            background-color: #f2f2f2;
+            color: #333;
+            font-weight: bold;
+        }
+
+        #invoice-table tfoot td {
+            text-align: left;
+            font-size: 1.1em;
+        }
+
+        #total-amount {
+            font-weight: bold;
+            font-size: 1.3em;
+            background-color: #e9ecef;
+            text-align: right !important; /* تأكيد المحاذاة لعمود المجموع */
+        }
+        
+        .delete-btn {
+            background-color: #dc3545;
+            padding: 5px 10px;
+            margin: 0;
+        }
+        
+        .delete-btn:hover {
+            background-color: #c82333;
+        }
+
+        /* -------------------------------------- */
+        /* أنماط خاصة بالطباعة (Print CSS) */
+        /* -------------------------------------- */
+
+        @media print {
+            /* إخفاء عناصر الإدخال والأزرار عند الطباعة */
+            .item-entry, 
+            .actions, 
+            .delete-btn {
+                display: none;
+            }
+            
+            /* إظهار بيانات العميل كعنوان واضح */
+            .invoice-header input {
+                border: none;
+                padding: 0;
+                margin: 0;
+            }
+
+            /* تنسيق شكل الفاتورة المطبوعة */
+            body {
+                background-color: #fff;
+                padding: 0;
+                margin: 0;
+                color: #000;
+            }
+
+            .container {
+                box-shadow: none;
+                border: 1px solid #000; /* إضافة إطار للفاتورة عند الطباعة */
+                padding: 20px;
+            }
+            
+            h1 {
+                border-bottom: 2px solid #000;
+            }
+            
+            #invoice-table th {
+                background-color: #ccc !important; /* لون رمادي خفيف عند الطباعة */
+                -webkit-print-color-adjust: exact;
+                color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>فاتورة مبيعات</h1>
+
+        <section class="invoice-header">
+            <p><strong>التاريخ:</strong> <span id="invoice-date"></span></p>
+            <label for="client-name">اسم العميل:</label>
+            <input type="text" id="client-name" placeholder="اسم العميل المطلوب">
+            <label for="invoice-number">رقم الفاتورة:</label>
+            <input type="text" id="invoice-number" value="1001" readonly>
+        </section>
+
+        <section class="item-entry">
+            <h2>إضافة صنف</h2>
+            <input type="text" id="item-name" placeholder="اسم الصنف">
+            <input type="number" id="item-price" placeholder="سعر الوحدة" min="0" step="0.01">
+            <input type="number" id="item-quantity" placeholder="الكمية" min="1" value="1">
+            <button onclick="addItem()">إضافة صنف</button>
+        </section>
+
+        <section class="invoice-body">
+            <h2>تفاصيل الفاتورة</h2>
+            <table id="invoice-table">
+                <thead>
+                    <tr>
+                        <th>الصنف</th>
+                        <th>السعر (للواحدة)</th>
+                        <th>الكمية</th>
+                        <th>المجموع الجزئي</th>
+                        <th>إجراء</th>
+                    </tr>
+                </thead>
+                <tbody id="invoice-items">
+                    </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3"><strong>المجموع الكلي</strong></td>
+                        <td id="total-amount">0.00</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </section>
+        
+        <div class="actions">
+            <button id="save-print-btn" onclick="saveAndPrint()">حفظ وطباعة الفاتورة (محاكاة)</button>
+            <button id="print-only-btn" onclick="window.print()">طباعة فقط</button>
+        </div>
+    </div>
+
+    <script>
+        let invoiceItems = [];
+        let invoiceTotal = 0;
+
+        // تهيئة التاريخ بمجرد تحميل الصفحة
+        document.getElementById('invoice-date').textContent = new Date().toLocaleDateString('ar-EG');
+
+        function updateInvoiceDisplay() {
+            const tbody = document.getElementById('invoice-items');
+            const totalAmountDisplay = document.getElementById('total-amount');
+            invoiceTotal = 0;
+            tbody.innerHTML = ''; // تفريغ الجدول
+
+            if (invoiceItems.length === 0) {
+                 const row = tbody.insertRow();
+                 row.innerHTML = `<td colspan="5" style="text-align:center; color:#999;">الرجاء إضافة أصناف لبدء الفاتورة.</td>`;
+            }
+
+            invoiceItems.forEach((item, index) => {
+                // التأكد من أن price و quantity هي أرقام
+                const price = parseFloat(item.price);
+                const quantity = parseInt(item.quantity);
+                
+                const itemTotal = price * quantity;
+                invoiceTotal += itemTotal;
+
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${item.name}</td>
+                    <td>${price.toFixed(2)}</td>
+                    <td>${quantity}</td>
+                    <td>${itemTotal.toFixed(2)}</td>
+                    <td><button class="delete-btn" onclick="deleteItem(${index})">حذف</button></td>
+                `;
+            });
+
+            totalAmountDisplay.textContent = invoiceTotal.toFixed(2);
+        }
+
+        function addItem() {
+            const nameInput = document.getElementById('item-name');
+            const priceInput = document.getElementById('item-price');
+            const quantityInput = document.getElementById('item-quantity');
+
+            const name = nameInput.value.trim();
+            const price = parseFloat(priceInput.value);
+            const quantity = parseInt(quantityInput.value);
+
+            if (name && price > 0 && quantity > 0) {
+                invoiceItems.push({ name, price, quantity });
+                updateInvoiceDisplay();
+
+                // مسح حقول الأصناف بعد الإضافة
+                nameInput.value = '';
+                priceInput.value = '';
+                quantityInput.value = '1';
+                nameInput.focus(); // إعادة التركيز لسرعة الإدخال
+            } else {
+                alert('الرجاء إدخال بيانات صحيحة للصنف (الاسم، السعر > 0، الكمية > 0).');
+            }
+        }
+
+        function deleteItem(index) {
+            invoiceItems.splice(index, 1);
+            updateInvoiceDisplay();
+        }
+
+        function saveAndPrint() {
+            const clientName = document.getElementById('client-name').value;
+            
+            if (!clientName || invoiceItems.length === 0) {
+                alert('الرجاء تعبئة اسم العميل وإضافة صنف واحد على الأقل قبل الحفظ والطباعة.');
+                return;
+            }
+
+            // **********************************************
+            // * هنا ستكون نقطة الاتصال بالخلفية (Backend) *
+            // * لإرسال البيانات وحفظها في قاعدة البيانات. *
+            // **********************************************
+
+            // محاكاة: نفترض أن الحفظ تم بنجاح ثم نطلق أمر الطباعة.
+            alert('تمت محاكاة حفظ الفاتورة بنجاح. سيتم الطباعة الآن.');
+            window.print();
+        }
+        
+        // عرض الجدول عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', updateInvoiceDisplay);
+    </script>
+</body>
+</html>
